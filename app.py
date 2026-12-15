@@ -627,9 +627,11 @@ def _maybe_refresh_health(cfg) -> None:
 TVBOX_UA = ("okhttp", "tvbox", "dart", "okhttp/")
 
 
-def ua_split_payload(cfg):
-    """TVBox/okhttp UA 时返回 JSON；配置了 ua_json 就优先用它。"""
-    raw = (cfg.get("ua_json") or "").strip()
+def ua_split_payload(cfg, hello: bool = False):
+    """TVBox/okhttp UA 时返回 JSON；主站用 ua_json，hello 子域用 ua_json_hello。"""
+    raw = (cfg.get("ua_json_hello" if hello else "ua_json") or "").strip()
+    if not raw and hello:
+        raw = (cfg.get("ua_json") or "").strip()
     if raw.startswith("http"):
         try:
             data = core.parse_target(raw, None, cfg)
@@ -680,13 +682,14 @@ def home():
     ua = (request.headers.get("User-Agent") or "").lower()
     is_tv = any(k in ua for k in TVBOX_UA)
     host = (request.host or "").split(":")[0].lower()
-    if host.startswith("hello."):
+    is_hello = host.startswith("hello.")
+    if is_hello:
         if not is_tv:
             base = (cfg.get("public_base") or "http://xn--z7x900a.net").rstrip("/") + "/"
             resp = redirect(base, 302)
             resp.headers["Cache-Control"] = "no-store"
             return resp
-        resp = ua_split_payload(cfg)
+        resp = ua_split_payload(cfg, hello=True)
         resp.headers["X-Fg-NoStore"] = "1"
         return resp
     if cfg.get("ua_split") == "1" and is_tv:
@@ -817,7 +820,8 @@ def _ver():
 @app.get("/tv")
 def tv_config():
     """给 TVBox / 空壳用的配置地址（与 UA 无关，可被 CDN 缓存）。"""
-    return ua_split_payload(core.settings())
+    host = (request.host or "").split(":")[0].lower()
+    return ua_split_payload(core.settings(), hello=host.startswith("hello."))
 
 
 @app.post("/api/hit")
@@ -1067,7 +1071,7 @@ def api_settings():
     allowed = {"site_name", "site_sub", "hero_title", "hero_sub", "footer_text",
                "wechat_name", "wechat_qr", "logo", "client_ua", "timeout",
                "allow_package", "accent", "announce", "notice_enabled", "secret", "helper_api", "helper_enabled", "enc_note", "enc_hint", "image_tag", "dec_hint", "show_footer", "public_base", "reg_mode", "smtp_host", "smtp_port", "smtp_user",
-               "smtp_pass", "smtp_from", "smtp_ssl", "ua_split", "ua_json", "stat_face", "stat_wealth", "stat_moral", "stat_body", "hero_lines"}
+               "smtp_pass", "smtp_from", "smtp_ssl", "ua_split", "ua_json", "ua_json_hello", "stat_face", "stat_wealth", "stat_moral", "stat_body", "hero_lines"}
     items = {k: v for k, v in body.items() if k in allowed}
     if "timeout" in items:
         try:
