@@ -9,6 +9,7 @@ import string
 import io
 import ipaddress
 import json
+import os
 import re
 import socket
 import sqlite3
@@ -29,6 +30,33 @@ DEFAULT_UA = "okhttp/4.9.0"
 MAX_BYTES = 8 * 1024 * 1024          # single payload cap
 MAX_PACKAGE_BYTES = 40 * 1024 * 1024  # whole local package cap
 MAX_PACKAGE_FILES = 30
+
+
+def _self_hosts() -> set[str]:
+    hosts = {"xn--z7x900a.net", "hello.xn--z7x900a.net", "feimao-10f3y4c8.maozi.io"}
+    try:
+        base = (settings().get("public_base") or "").strip()
+    except Exception:
+        base = ""
+    if base:
+        if "://" not in base:
+            base = "http://" + base
+        h = urlsplit(base).hostname
+        if h:
+            hosts.add(_idna_host(h).lower().rstrip("."))
+    return hosts
+
+
+def _internal_fetch(parts):
+    host = (parts.hostname or "").lower().rstrip(".")
+    if not host or host not in _self_hosts():
+        return None
+    if parts.port not in (None, 80, 443):
+        return None
+    port = os.environ.get("PORT", "8777")
+    path = parts.path or "/"
+    query = ("?" + parts.query) if parts.query else ""
+    return f"http://127.0.0.1:{port}{path}{query}", parts.netloc
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
@@ -1165,13 +1193,22 @@ def http_get(url: str, ua: str, timeout: int, limit: int = MAX_BYTES) -> tuple[b
     current = normalize_url(url)
     for _ in range(6):
         parts = urlsplit(current)
-        assert_public(parts.hostname)
-        req = urllib.request.Request(current, headers={
+        internal = _internal_fetch(parts)
+        headers = {
             "User-Agent": ua,
             "Accept": "*/*",
             "Accept-Language": "zh-CN,zh;q=0.9",
-        })
-        for opener, verify in _ATTEMPTS:
+        }
+        attempts = _ATTEMPTS
+        if internal:
+            request_url, host_header = internal
+            headers["Host"] = host_header
+            attempts = ((urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({})), True),)
+        else:
+            assert_public(parts.hostname)
+            request_url = current
+        req = urllib.request.Request(request_url, headers=headers)
+        for opener, verify in attempts:
             try:
                 resp = opener.open(req, timeout=timeout)
                 break
@@ -1381,7 +1418,7 @@ def decode_payload(raw: bytes) -> tuple[dict, str]:
         return obj, inner
 
     text2 = raw.decode("utf-8", "replace").strip()
-    if text2.startswith("$#"):
+    if text2.startswith("$#") or re.fullmatch(r"[0-9a-fA-F]{32,}", text2):
         obj = decrypt_tagged(text2, "")
         if obj:
             return obj, "tag-aes"
@@ -1917,13 +1954,22 @@ def http_get(url: str, ua: str, timeout: int, limit: int = MAX_BYTES) -> tuple[b
     current = normalize_url(url)
     for _ in range(6):
         parts = urlsplit(current)
-        assert_public(parts.hostname)
-        req = urllib.request.Request(current, headers={
+        internal = _internal_fetch(parts)
+        headers = {
             "User-Agent": ua,
             "Accept": "*/*",
             "Accept-Language": "zh-CN,zh;q=0.9",
-        })
-        for opener, verify in _ATTEMPTS:
+        }
+        attempts = _ATTEMPTS
+        if internal:
+            request_url, host_header = internal
+            headers["Host"] = host_header
+            attempts = ((urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({})), True),)
+        else:
+            assert_public(parts.hostname)
+            request_url = current
+        req = urllib.request.Request(request_url, headers=headers)
+        for opener, verify in attempts:
             try:
                 resp = opener.open(req, timeout=timeout)
                 break
@@ -2133,7 +2179,7 @@ def decode_payload(raw: bytes) -> tuple[dict, str]:
         return obj, inner
 
     text2 = raw.decode("utf-8", "replace").strip()
-    if text2.startswith("$#"):
+    if text2.startswith("$#") or re.fullmatch(r"[0-9a-fA-F]{32,}", text2):
         obj = decrypt_tagged(text2, "")
         if obj:
             return obj, "tag-aes"
