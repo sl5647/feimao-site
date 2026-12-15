@@ -71,6 +71,10 @@ app.session_interface = _NoVarySession()
 @app.after_request
 def _cache_headers(resp):
     """匿名访客的首页交给 EdgeOne 缓存 60 秒；登录态与后台一律不缓存。"""
+    if request.args.get("clear_cache") == "1":
+        resp.headers["Clear-Site-Data"] = '"cache", "storage"'
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
     try:
         path = request.path
         anon = not request.headers.get("Cookie")
