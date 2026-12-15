@@ -145,8 +145,11 @@
         <label>对外访问地址（生成聚合接口等完整链接用，例如 http://你的域名:8777）
           <input name="public_base" value="{{ cfg.public_base }}" placeholder="{{ cfg.public_base or '' }}">
         </label>
-        <label>返回的 JSON（填接口 URL 会自动解密转发；或直接粘贴 JSON；留空则返回本站入口列表）
+        <label>主站返回的 JSON（填接口 URL 会自动解密转发；或直接粘贴 JSON；留空则返回本站入口列表）
           <textarea name="ua_json" rows="4" spellcheck="false">{{ cfg.ua_json }}</textarea>
+        </label>
+        <label>hello 子域返回的 JSON（如 https://hello.肥猫.net/tv；留空则沿用主站配置）
+          <textarea name="ua_json_hello" rows="4" spellcheck="false">{{ cfg.ua_json_hello }}</textarea>
         </label>
         <label>解密页底部提示（留空不显示）<input name="dec_hint" value="{{ cfg.dec_hint }}"></label>
         <div class="grid-2">
