@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}登录 · {{ cfg.site_name }}{% endblock %}
+{% block bodyclass %}page-login{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/admin.css?v={{ asset_version }}">{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-head">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <h1>管理后台</h1>
+    </div>
+
+    {% if error %}<div class="login-err">{{ error }}</div>{% endif %}
+
+    <form method="post" class="login-form">
+      <label>账号
+        <input type="text" name="username" required autofocus autocomplete="username" placeholder="admin">
+      </label>
+      <label>密码
+        <input type="password" name="password" required autocomplete="current-password" placeholder="请输入密码">
+      </label>
+      <button class="btn btn-primary" type="submit">登录</button>
+    </form>
+
+    <div class="login-foot">
+      <a href="/">返回首页</a>
+      <span></span>
+    </div>
+  </div>
+</div>
+{% endblock %}

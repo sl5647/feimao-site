@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block bodyclass %}page-tool{% endblock %}
+{% block title %}{{ '注册' if mode == 'register' else '登录' }} · {{ cfg.site_name }}{% endblock %}
+
+{% block content %}
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <span>{{ cfg.site_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="/">首页</a>
+      <a href="/tool">接口解密</a>
+      {% if mode == 'register' %}<a href="/login">登录</a>{% else %}<a href="/register">注册</a>{% endif %}
+    </nav>
+  </div>
+</header>
+
+<main class="main main-narrow">
+  <section class="tool">
+    <div class="tool-head">
+      <h1>{{ '注册账号' if mode == 'register' else '登录' }}</h1>
+      <p>
+        {% if mode == 'register' %}
+          需要邀请码{% if cfg.reg_mode == 'invite_email' %}，并验证邮箱{% endif %}。邀请码找站长要，一码一号。
+        {% else %}
+          登录后使用工具台
+        {% endif %}
+      </p>
+    </div>
+
+    {% if mode == 'register' %}
+    <form class="auth-form" id="regForm">
+      <label>用户名
+        <input name="username" autocomplete="username" spellcheck="false" placeholder="3-20 位，字母数字下划线" required>
+      </label>
+      {% if cfg.reg_mode == 'invite_email' %}
+      <label>邮箱
+        <input name="email" type="email" autocomplete="email" placeholder="用于接收验证码" required>
+      </label>
+      {% endif %}
+      <label>密码
+        <input name="password" type="password" autocomplete="new-password" placeholder="至少 6 位" required>
+      </label>
+      <label>邀请码
+        <input name="invite" autocomplete="off" spellcheck="false" placeholder="找站长索取" required>
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary btn-lg" type="submit" id="regBtn">注册</button>
+      </div>
+      <p class="auth-tip" id="regTip" hidden></p>
+    </form>
+
+    <form class="auth-form" id="codeForm" hidden>
+      <p class="code-hint">验证码已发到 <b id="codeEmail"></b>，15 分钟内有效。</p>
+      <label>验证码
+        <input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字" required>
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary btn-lg" type="submit">完成注册</button>
+        <button class="btn" type="button" id="resendBtn">重新发送</button>
+      </div>
+      <p class="auth-tip" id="codeTip" hidden></p>
+    </form>
+    {% else %}
+    <form class="auth-form" id="loginForm">
+      <label>用户名
+        <input name="username" autocomplete="username" spellcheck="false" required>
+      </label>
+      <label>密码
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="actions">
+        <button class="btn btn-primary btn-lg" type="submit">登录</button>
+      </div>
+      <p class="auth-tip" id="loginTip" hidden></p>
+    </form>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
+
+{% block head %}
+<style>
+.main-narrow { max-width: 420px; }
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.auth-form input {
+  height: 40px; padding: 0 12px; font-size: 14px; color: var(--text);
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+}
+.auth-form input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(22,119,255,.14); }
+.auth-tip { margin: 0; font-size: 12.5px; color: var(--err); }
+.code-hint { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.code-hint b { color: var(--text); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  function tip(el, msg) { el.textContent = msg; el.hidden = !msg; }
+
+  function post(url, payload) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); });
+  }
+
+  {% if mode == 'register' %}
+  var regForm = document.getElementById('regForm');
+  var codeForm = document.getElementById('codeForm');
+  var regTip = document.getElementById('regTip');
+  var codeTip = document.getElementById('codeTip');
+  var regBtn = document.getElementById('regBtn');
+  var emailNow = '';
+
+  regForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fd = new FormData(regForm);
+    var payload = {
+      username: fd.get('username'), password: fd.get('password'),
+      invite: fd.get('invite')
+    };
+    if (fd.get('email') !== null) payload.email = fd.get('email');
+    tip(regTip, '');
+    regBtn.disabled = true;
+    regBtn.textContent = '提交中…';
+    post('/register', payload).then(function (pair) {
+      var st = pair[0], d = pair[1];
+      if (d && d.ok && d.step === 'code') {
+        emailNow = d.email;
+        document.getElementById('codeEmail').textContent = d.email;
+        regForm.hidden = true;
+        codeForm.hidden = false;
+        codeForm.querySelector('input[name=code]').focus();
+      } else if (d && d.ok) {
+        location.href = d.redirect || '/tools';
+      } else {
+        tip(regTip, (d && d.error) || ('请求失败 ' + st));
+      }
+    }).catch(function () { tip(regTip, '网络错误'); })
+      .then(function () { regBtn.disabled = false; regBtn.textContent = '注册'; });
+  });
+
+  codeForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = codeForm.querySelector('input[name=code]').value.trim();
+    tip(codeTip, '');
+    post('/register/verify', { email: emailNow, code: code }).then(function (pair) {
+      var st = pair[0], d = pair[1];
+      if (d && d.ok) { location.href = d.redirect || '/tools'; return; }
+      tip(codeTip, (d && d.error) || ('校验失败 ' + st));
+    }).catch(function () { tip(codeTip, '网络错误'); });
+  });
+
+  document.getElementById('resendBtn').addEventListener('click', function () {
+    tip(codeTip, '发送中…');
+    post('/register/resend', { email: emailNow }).then(function (pair) {
+      var d = pair[1];
+      tip(codeTip, (d && d.ok) ? '已重新发送' : ((d && d.error) || '发送失败'));
+      codeTip.style.color = (d && d.ok) ? 'var(--ok, #16a34a)' : 'var(--err)';
+    });
+  });
+  {% else %}
+  var loginForm = document.getElementById('loginForm');
+  var loginTip = document.getElementById('loginTip');
+  loginForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fd = new FormData(loginForm);
+    tip(loginTip, '');
+    post('/login', { username: fd.get('username'), password: fd.get('password'), next: fd.get('next') || '' })
+      .then(function (pair) {
+        var st = pair[0], d = pair[1];
+        if (d && d.ok) { location.href = d.redirect || '/tools'; return; }
+        tip(loginTip, (d && d.error) || ('登录失败 ' + st));
+      }).catch(function () { tip(loginTip, '网络错误'); });
+  });
+  {% endif %}
+})();
+</script>
+{% endblock %}

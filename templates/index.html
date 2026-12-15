@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block bodyclass %}page-tool{% endblock %}
+{% block title %}接口解密 · {{ cfg.site_name }}{% endblock %}
+
+{% block content %}
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <span>{{ cfg.site_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="/">首页</a>
+      <a href="/admin">管理后台</a>
+      <button class="icon-btn" id="themeBtn" title="切换主题" aria-label="切换主题">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="main">
+  {% if cfg.announce and cfg.notice_enabled == '1' %}
+  <div class="notice">{{ cfg.announce }}</div>
+  {% endif %}
+
+  <section class="tool">
+    <div class="tool-head">
+      <h1>{{ cfg.hero_title }}</h1>
+      <p>{{ cfg.hero_sub }}</p>
+    </div>
+
+    <div class="mode-switch" role="tablist">
+      <button class="mode-btn on" data-mode="decrypt" role="tab">解密</button>
+      <button class="mode-btn" data-mode="encrypt" role="tab">加密</button>
+    </div>
+
+    <!-- 解密 -->
+    <div class="pane" id="decryptPane">
+      <div class="addr">
+        <label for="urlInput">接口地址</label>
+        <div class="addr-row">
+          <div class="addr-field">
+            <input id="urlInput" type="text" placeholder="粘贴接口地址，或点这里选常用线路"
+                   autocomplete="off" spellcheck="false">
+            {% if presets %}
+            <div class="suggest" id="suggest" hidden>
+              {% for p in presets %}
+              <button type="button" class="suggest-item" data-url="{{ p.url }}">
+                <span class="s-name">{{ p.name }}</span>
+                <span class="s-url">{{ p.display or p.url }}</span>
+              </button>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <button class="btn btn-primary btn-lg" data-parse data-label="一键解密">一键解密</button>
+        </div>
+        <p class="addr-hint">可填接口地址，也可留空后直接在下方内容区粘贴密文解密。</p>
+      </div>
+    </div>
+
+    <!-- 加密 -->
+    <div class="pane" id="encryptPane" hidden>
+      <div class="addr">
+        <div class="enc-row">
+          <div class="seg" id="encSeg">
+            <button class="seg-btn on" data-enctype="text">明文</button>
+            <button class="seg-btn" data-enctype="image">图片</button>
+          </div>
+          <button class="btn btn-sm" id="pickImg" hidden>选择图片</button>
+          <input type="file" id="imgInput" accept="image/png,image/jpeg" hidden>
+          {% if cfg.enc_note %}<span class="enc-note" id="encNote">{{ cfg.enc_note }}</span>{% endif %}
+          <button class="btn btn-primary btn-lg" data-parse data-label="一键加密">一键加密</button>
+        </div>
+        {% if cfg.enc_hint %}<p class="addr-hint">{{ cfg.enc_hint }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="box" id="box">
+      <button class="box-edit" id="editBtn" hidden>重新编辑</button>
+      <textarea id="contentInput" spellcheck="false"
+        placeholder="解密后的配置会显示在这里。&#10;&#10;也可以直接粘贴密文，再点「一键解密」。"></textarea>
+      <div class="loading" id="loading" hidden>
+        <span class="spin"></span><span>处理中…</span>
+      </div>
+      <div class="error" id="errBox" hidden>
+        <b id="errTitle">解密失败</b>
+        <p id="errMsg"></p>
+      </div>
+      <div class="code-wrap" id="codeWrap" hidden>
+        <div class="meta" id="metaLine"></div>
+        <pre class="code"><code id="codeOut"></code></pre>
+      </div>
+      <div class="img-wrap" id="imgWrap" hidden>
+        <img id="imgPreview" alt="加密结果">
+      </div>
+    </div>
+
+    <div class="actions" id="decActions">
+      <button class="btn btn-primary" id="copyBtn" disabled>复制内容</button>
+      <button class="btn" id="jarBtn" disabled>下载 Jar</button>
+      <button class="btn" id="pkgBtn" disabled{% if cfg.allow_package != '1' %} hidden{% endif %}>下载本地包</button>
+      <a class="btn" href="/">返回首页</a>
+    </div>
+
+    <div class="actions" id="encActions" hidden>
+      <button class="btn btn-primary" id="copyEncBtn" disabled>复制内容</button>
+      <button class="btn" id="dlEncBtn" disabled>下载结果</button>
+      <a class="btn" href="/">返回首页</a>
+    </div>
+
+    {% if cfg.dec_hint %}<p class="foot-hint" id="decHint">{{ cfg.dec_hint }}</p>{% endif %}
+  </section>
+</main>
+
+{% if cfg.show_footer == '1' %}
+<footer class="ftr">
+  <div class="ftr-in">
+    <span>{{ cfg.footer_text }}</span>
+    <span class="ftr-right">
+      {% if cfg.wechat_name %}<span class="ftr-wx">{{ cfg.wechat_name }}</span>{% endif %}
+      <span>© 2026 {{ cfg.site_name }}</span>
+    </span>
+  </div>
+</footer>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/tool.js?v={{ asset_version }}"></script>
+{% endblock %}

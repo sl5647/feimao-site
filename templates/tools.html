@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block bodyclass %}page-tool{% endblock %}
+{% block title %}工具台 · {{ cfg.site_name }}{% endblock %}
+
+{% block content %}
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <span>{{ cfg.site_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="/">首页</a>
+      <a href="/tool">接口解密</a>
+      <span class="muted">{{ uname }}</span>
+      <button class="icon-btn" id="logoutBtn" title="退出登录" aria-label="退出登录">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17l5-5-5-5M20 12H9"/><path d="M12 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="main">
+  <section class="tool">
+    <div class="tool-head">
+      <h1>工具台</h1>
+      <p>先测活再聚合，只有通过的线路才能进清单。</p>
+    </div>
+
+    <div class="tool-grid">
+      <a class="tool-card" href="/tools/aggregate">
+        <span class="tool-ico">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h6M14 7h6M4 17h6M14 17h6"/><circle cx="12" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><path d="M12 9v6"/></svg>
+        </span>
+        <b>接口聚合</b>
+        <i>测活、勾选、生成配置清单，一次给全</i>
+      </a>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block head %}
+<style>
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.tool-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 18px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  text-decoration: none; color: inherit; transition: border-color .18s, transform .18s;
+}
+.tool-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+.tool-ico {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+  color: var(--blue); background: var(--blue-soft); margin-bottom: 4px;
+}
+.tool-card b { font-size: 15px; color: var(--text); }
+.tool-card i { font-style: normal; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('logoutBtn').addEventListener('click', function () {
+  fetch('/logout', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { location.href = (d && d.redirect) || '/'; });
+});
+</script>
+{% endblock %}

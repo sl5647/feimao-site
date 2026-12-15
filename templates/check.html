@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block bodyclass %}page-tool{% endblock %}
+{% block title %}线路测活 · {{ cfg.site_name }}{% endblock %}
+
+{% block content %}
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <span>{{ cfg.site_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="/tools">工具台</a>
+      <a href="/tools/aggregate">聚合接口</a>
+      <a href="/">首页</a>
+      <span class="muted">{{ uname }}</span>
+    </nav>
+  </div>
+</header>
+
+<main class="main">
+  <section class="tool">
+    <div class="tool-head">
+      <h1>线路测活</h1>
+      <p>批量检测接口是否还能用：解出来多少站点、多少直播、耗时多久。一次最多 15 条。</p>
+    </div>
+
+    <label class="chk-label">要检测的地址（每行一个）
+      <textarea id="chkUrls" rows="5" spellcheck="false" placeholder="http://example.com/tv"></textarea>
+    </label>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="chkRun">开始检测</button>
+      <button class="btn" id="chkFill">填入全部线路</button>
+      <button class="btn" id="chkHealth">刷新站点状态</button>
+      <span class="muted" id="chkState"></span>
+    </div>
+
+    <div class="table-wrap" id="chkResult" hidden>
+      <table class="table">
+        <thead><tr><th>地址</th><th>结果</th><th class="num">站点</th><th class="num">直播</th><th class="num">耗时</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="chk-list">
+      <h2>站点线路状态</h2>
+      <p class="muted">这里的状态每天自动刷新一次，也可以点上面「刷新站点状态」立刻重测。</p>
+      <table class="table">
+        <thead><tr><th>线路</th><th>状态</th><th class="num">站点</th><th class="num">耗时</th><th>检测时间</th></tr></thead>
+        <tbody>
+          {% for l in links %}
+          {% set h = health.get(l.id) %}
+          <tr>
+            <td>{{ l.title }}</td>
+            <td>
+              {% if h and h.status == 'ok' %}<span class="dot ok"></span>正常
+              {% elif h and h.status == 'fail' %}<span class="dot bad"></span>失效
+              {% else %}<span class="dot"></span>未检测{% endif %}
+            </td>
+            <td class="num">{{ h.sites if h else '—' }}</td>
+            <td class="num">{{ (h.ms ~ ' ms') if h else '—' }}</td>
+            <td class="muted">{{ (h.checked_at|int|timestamp) if h else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block head %}
+<style>
+.chk-label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.chk-label textarea {
+  padding: 10px 12px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6;
+  color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 8px; resize: vertical;
+}
+.chk-list { margin-top: 26px; }
+.chk-list h2 { font-size: 15px; margin: 0 0 6px; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--border-2); margin-right: 6px; vertical-align: 1px; }
+.dot.ok { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.16); }
+.dot.bad { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.16); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var urlsEl = document.getElementById('chkUrls');
+  var stateEl = document.getElementById('chkState');
+  var wrap = document.getElementById('chkResult');
+  var tbody = wrap.querySelector('tbody');
+
+  document.getElementById('chkFill').addEventListener('click', function () {
+    var list = {{ links|map(attribute='url')|list|tojson }};
+    urlsEl.value = list.join('\n');
+    stateEl.textContent = '已填入 ' + list.length + ' 条';
+  });
+
+  document.getElementById('chkRun').addEventListener('click', function () {
+    var urls = urlsEl.value.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!urls.length) { FG.toast('先填地址', true); return; }
+    var btn = this; btn.disabled = true;
+    stateEl.textContent = '检测中…';
+    tbody.innerHTML = '';
+    FG.api('/api/tools/check', { method: 'POST', body: { urls: urls }, })
+      .then(function (d) {
+        if (!d.ok) { FG.toast(d.error || '检测失败', true); return; }
+        d.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td class="mono">' + r.url + '</td>' +
+            '<td>' + (r.status === 'ok'
+              ? '<span class="dot ok"></span>可用 · ' + (r.strategy || '')
+              : '<span class="dot bad"></span>' + (r.error || '失败')) + '</td>' +
+            '<td class="num">' + (r.sites || 0) + '</td>' +
+            '<td class="num">' + (r.lives || 0) + '</td>' +
+            '<td class="num">' + r.ms + ' ms</td>';
+          tbody.appendChild(tr);
+        });
+        wrap.hidden = false;
+        stateEl.textContent = '完成 ' + d.rows.length + ' 条';
+      })
+      .catch(function (e) { FG.toast(e.message || '检测失败', true); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  document.getElementById('chkHealth').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    stateEl.textContent = '刷新中，线路多时请稍等…';
+    FG.api('/api/health/refresh', { method: 'POST', body: {} })
+      .then(function (d) {
+        if (!d.ok) { FG.toast('刷新失败', true); return; }
+        var bad = d.rows.filter(function (r) { return r.status !== 'ok'; }).length;
+        FG.toast('完成，' + d.rows.length + ' 条，失效 ' + bad + ' 条');
+        setTimeout(function () { location.reload(); }, 900);
+      })
+      .catch(function (e) { FG.toast(e.message || '刷新失败', true); })
+      .then(function () { btn.disabled = false; });
+  });
+})();
+</script>
+{% endblock %}

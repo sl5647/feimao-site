@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block bodyclass %}page-home{% endblock %}
+
+{% block content %}
+<div class="bgwrap" aria-hidden="true">
+  <div class="bg-slide s1"></div>
+  <div class="bg-slide s2"></div>
+  <div class="bg-slide s3"></div>
+  <div class="bg-veil"></div>
+</div>
+<div class="progress" id="progress"></div>
+
+<header class="hdr hdr-home" id="hdrHome">
+  <div class="hdr-in">
+    <a class="logo" href="/">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <span>{{ cfg.site_name }}</span>
+    </a>
+    <div class="hdr-actions">
+      <button class="act-btn" id="bgmBtn" type="button" title="背景音乐" aria-label="背景音乐">
+        <svg class="i-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <svg class="i-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
+      </button>
+      {% if uname %}
+      <a class="act-btn" href="/tools" title="工具台" aria-label="工具台">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h6M14 7h6M4 17h6M14 17h6"/><circle cx="12" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><path d="M12 9v6"/></svg>
+      </a>
+      {% endif %}
+      <a class="act-btn" href="/admin" title="管理后台" aria-label="管理后台">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+    <div class="grid-mask"></div>
+    <div class="hero-glow" id="heroGlow"></div>
+    <div class="noise"></div>
+  </div>
+
+  <div class="hero-in">
+    <div class="hero-card">
+      <div class="hero-poster">
+        <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="{{ cfg.site_name }}">
+      </div>
+      <div class="hero-info">
+        <h1 class="hero-name shine">{{ cfg.site_name }}</h1>
+        <ul class="hero-attrs">
+          {% for a in hero_attrs %}
+          <li class="attr" style="--v: {{ a.value }}; --c: {{ a.color }}">
+            <div class="attr-top">
+              <span class="attr-k">{{ a.name }}</span>
+              <span class="attr-num">
+                <span class="attr-v">{{ a.value }}</span>
+                <span class="attr-tier">{{ a.tier }}</span>
+              </span>
+            </div>
+            <i class="attr-bar"><b></b></i>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="hero-rot" id="heroRot">
+      {% for line in hero_lines %}
+      <p class="rot-line{% if loop.first %} on{% endif %}">{{ line }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="search" id="search">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+      <input id="q" type="text" placeholder="搜索接口、软件、工具…" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </div>
+
+    <div class="hot" id="hot">
+      <div class="hot-head">
+        <span class="hot-flame">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 3.2-1.6 4.3-2.9 6C7.6 11 7 12.6 7 14a5 5 0 0 0 10 0c0-2.4-1.4-4-2.4-5.2-.9-1-1.4-1.9-1.6-3-.1-.6-.6-1.1-1-2.8z"/></svg>
+          <b>热门推荐</b>
+        </span>
+        <span class="hot-count">{{ total_links }} 个入口</span>
+      </div>
+      <div class="hot-rail">
+        {% for l in hot_links %}
+        <button class="hot-card" type="button" data-id="{{ l.id }}"
+                data-mode="{{ l.mode }}" data-url="{{ l.url }}"
+                data-text="{{ l.title }} {{ l.descr }} {{ l.tag }}">
+          <span class="hot-ico" style="--c: {{ l.color }}">
+            {% if l.icon and l.icon[:4] == 'http' %}<img src="{{ l.icon }}" alt="" loading="lazy">
+            {% elif l.ico %}{{ icon(l.ico) }}{% else %}{{ l.title[:1] }}{% endif %}
+          </span>
+          <span class="hot-tt">
+            <b>{{ l.title }}</b>
+            <i>{{ l.descr }}</i>
+          </span>
+          <span class="hot-meta" data-hits="{{ l.hits or 0 }}">{% if l.hits %}{{ l.hits }} 次{% endif %}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-fade"></div>
+</section>
+
+<aside class="rail" id="rail" aria-label="分区导航">
+  {% for cat in cats %}
+  <a class="rail-item" href="#cat-{{ cat.id }}" data-target="cat-{{ cat.id }}"
+     style="--c: {{ cat.color }}" title="{{ cat.name }}">
+    {% if cat.icon and cat.icon[:4] == 'http' %}<img src="{{ cat.icon }}" alt="" loading="lazy">
+    {% elif cat.ico %}{{ icon(cat.ico) }}{% else %}{{ cat.name[:1] }}{% endif %}
+    <span class="rail-tip">{{ cat.name }}</span>
+  </a>
+  {% endfor %}
+</aside>
+
+<main class="wrap wrap-home">
+  {% for cat in cats %}
+  <section class="cat" id="cat-{{ cat.id }}" style="--c: {{ cat.color }}" data-name="{{ cat.name }}">
+    <div class="cat-head">
+      <h2><span class="cat-dot"></span>{{ cat.name }}</h2>
+      <span class="cat-count">{{ cat.links|length }} 项</span>
+      <span class="cat-line"></span>
+      {% if cat.mode == 'copy' %}<span class="cat-mode">点击复制</span>{% endif %}
+    </div>
+    {% if cat.descr %}<p class="cat-desc">{{ cat.descr }}</p>{% endif %}
+
+    <div class="cards">
+      {% for link in cat.links %}
+      {% if cat.mode == 'copy' %}
+      <button class="card card-copy" type="button" data-copy="{{ link.url }}" data-id="{{ link.id }}"
+              style="--i: {{ loop.index0 }}" data-text="{{ link.title }} {{ link.descr }} {{ link.tag }} {{ link.url }}">
+      {% else %}
+      <a class="card" href="{{ link.url }}" target="_blank" rel="noopener" data-id="{{ link.id }}"
+         style="--i: {{ loop.index0 }}" data-text="{{ link.title }} {{ link.descr }} {{ link.tag }} {{ link.url }}">
+      {% endif %}
+        <span class="card-glow" aria-hidden="true"></span>
+        <div class="card-top">
+          <span class="ico" style="--c: {{ cat.color }}">
+            {% if link.icon and link.icon[:4] == 'http' %}<img src="{{ link.icon }}" alt="" loading="lazy">
+            {% elif link.icon %}{{ link.icon }}{% else %}{{ link.title[:1] }}{% endif %}
+          </span>
+          <span class="card-tt">
+            {% set hl = health.get(link.id) %}
+            <i class="card-health {{ 'ok' if hl and hl.status == 'ok' else ('bad' if hl and hl.status == 'fail' else '') }}"
+               title="{{ ('正常 · ' ~ hl.sites ~ ' 站点') if hl and hl.status == 'ok' else ('失效' if hl and hl.status == 'fail' else '未检测') }}"></i>
+            <h3>{{ link.title }}</h3>
+            {% if link.tag %}<span class="tag">{{ link.tag }}</span>{% endif %}
+          </span>
+          {% if cat.mode != 'copy' %}
+          <svg class="go" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          {% endif %}
+        </div>
+        <p class="card-desc">{{ link.descr }}</p>
+        {% if cat.mode == 'copy' %}
+        <div class="card-foot">
+          <span class="hint">点击卡片复制地址</span>
+          <span class="done">已复制</span>
+        </div>
+        {% endif %}
+      {% if cat.mode == 'copy' %}</button>{% else %}</a>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div class="empty">还没有内容，去后台「导航管理」里添加。</div>
+  {% endfor %}
+
+  <p class="empty-tip" id="emptyTip" hidden>没有匹配的结果</p>
+</main>
+
+<button class="top-btn" id="topBtn" type="button" aria-label="回到顶部">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+{% if cfg.show_footer == '1' %}
+<footer class="ftr">
+  <div class="ftr-in">
+    <span>{{ cfg.footer_text }}</span>
+    <span class="ftr-right">
+      {% if cfg.wechat_name %}<span class="ftr-wx">{{ cfg.wechat_name }}</span>{% endif %}
+      <span>© 2026 {{ cfg.site_name }}</span>
+    </span>
+  </div>
+</footer>
+{% endif %}
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/home.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/home.js?v={{ asset_version }}"></script>
+{% endblock %}

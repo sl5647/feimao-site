@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% block bodyclass %}page-tool{% endblock %}
+{% block title %}接口聚合 · {{ cfg.site_name }}{% endblock %}
+
+{% block content %}
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="logo" href="/">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <span>{{ cfg.site_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="/">首页</a>
+      <a href="/tool">接口解密</a>
+      <span class="muted">{{ uname }}</span>
+      <button class="icon-btn" id="logoutBtn" title="退出登录" aria-label="退出登录">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17l5-5-5-5M20 12H9"/><path d="M12 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="main agg-main">
+  <section class="hero-strip">
+    <div class="hero-text">
+      <h1>接口聚合</h1>
+      <p>先测速，通过的线路才能进清单。生成地址后填进影視TV，会列出这些线路供选择。</p>
+    </div>
+    <div class="hero-stats">
+      <div class="hs"><b id="stTotal">{{ links|length }}</b><i>线路</i></div>
+      <div class="hs ok"><b id="stOk">{{ health.values()|selectattr('status','equalto','ok')|list|length }}</b><i>可用</i></div>
+      <div class="hs bad"><b id="stBad">{{ health.values()|selectattr('status','equalto','fail')|list|length }}</b><i>失效</i></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>线路列表</h2>
+      <div class="panel-actions">
+        <span class="state" id="aggState"></span>
+        <button class="btn btn-sm" id="testPicked">测速勾选</button>
+        <button class="btn btn-primary btn-sm" id="testAll">测速全部</button>
+      </div>
+    </div>
+
+    <ul class="link-list" id="linkList">
+      {% for l in links %}
+      {% set h = health.get(l.id) %}
+      {% set ok = h and h.status == 'ok' %}
+      <li class="link-row" data-key="n:{{ l.id }}" data-ok="{{ '1' if ok else '0' }}">
+        <label class="lw-pick">
+          <input type="checkbox" class="pickbox" value="n:{{ l.id }}" {% if ok %}checked{% else %}disabled{% endif %}>
+          <span class="cbx"></span>
+        </label>
+        <div class="lw-name">
+          <span class="nm">{{ l.title }}</span>
+          {% if l.tag %}<span class="tg">{{ l.tag }}</span>{% endif %}
+          <span class="url" title="{{ l.url }}">{{ l.url }}</span>
+        </div>
+        <div class="lw-st">
+          {% if ok %}<span class="pill ok">正常</span>
+          {% elif h and h.status == 'fail' %}<span class="pill bad">失效</span>
+          {% else %}<span class="pill idle">未测</span>{% endif %}
+        </div>
+        <div class="lw-num"><b class="sites">{{ h.sites if h else '—' }}</b><i>站点</i></div>
+        <div class="lw-num"><b class="ms">{{ (h.ms|string + ' ms') if h else '—' }}</b><i>耗时</i></div>
+        <button class="btn btn-sm lw-test" data-test="n:{{ l.id }}">测速</button>
+      </li>
+      {% endfor %}
+
+      {% for u in mine %}
+      {% set ok = u.status == 'ok' %}
+      <li class="link-row mine" data-key="u:{{ u.id }}" data-ok="{{ '1' if ok else '0' }}">
+        <label class="lw-pick">
+          <input type="checkbox" class="pickbox" value="u:{{ u.id }}" {% if ok %}checked{% else %}disabled{% endif %}>
+          <span class="cbx"></span>
+        </label>
+        <div class="lw-name">
+          <span class="nm">{{ u.title }}</span>
+          <span class="tg mine-tg">自填</span>
+          <span class="url" title="{{ u.url }}">{{ u.url }}</span>
+        </div>
+        <div class="lw-st">
+          {% if ok %}<span class="pill ok">正常</span>
+          {% elif u.status == 'fail' %}<span class="pill bad">失效</span>
+          {% else %}<span class="pill idle">未测</span>{% endif %}
+        </div>
+        <div class="lw-num"><b class="sites">{{ u.sites if u.sites is not none else '—' }}</b><i>站点</i></div>
+        <div class="lw-num"><b class="ms">{{ (u.ms|string + ' ms') if u.ms is not none else '—' }}</b><i>耗时</i></div>
+        <div class="lw-act">
+          <button class="btn btn-sm" data-test="u:{{ u.id }}">测速</button>
+          <button class="btn btn-sm danger" data-del-mine="{{ u.id }}" title="删除">×</button>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>添加接口地址</h2>
+      <span class="muted">每行一个，支持「名称,地址」；批量时自动编号</span>
+    </div>
+    <div class="add-grid">
+      <textarea id="addUrls" rows="3" spellcheck="false" placeholder="http://example.com/tv&#10;老王接口,http://another.com/config.json"></textarea>
+      <div class="add-side">
+        <input id="addName" type="text" maxlength="40" placeholder="名称（选填，留空用域名）">
+        <button class="btn btn-primary" id="addBtn">添加</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>生成配置清单</h2></div>
+    <div class="gen-grid">
+      <div class="gen-action">
+        <button class="btn btn-primary btn-lg" id="aggMake">生成配置清单</button>
+        <span class="hint" id="aggCount"></span>
+      </div>
+    </div>
+  </section>
+
+  {% if aggs %}
+  <section class="panel">
+    <div class="panel-head"><h2>我生成的</h2><span class="muted">{{ aggs|length }} 个</span></div>
+    <ul class="agg-cards">
+      {% for a in aggs %}
+      <li class="agg-card" data-id="{{ a.id }}">
+        <div class="ac-top">
+          <b>{{ a.name }}</b>
+          <span class="ac-num">{{ (a.link_ids or '').split(',')|select|list|length + ((a.extra_urls or '').split('\n')|select|list|length) }} 条线路</span>
+        </div>
+        <code class="ac-url" title="{{ base }}/agg/{{ a.token }}">{{ base }}/agg/{{ a.token }}</code>
+        <div class="ac-act">
+          <button class="btn btn-sm" data-copy="{{ base }}/agg/{{ a.token }}">复制</button>
+          <a class="btn btn-sm" href="/agg/{{ a.token }}" target="_blank" rel="noopener">打开</a>
+          <button class="btn btn-sm danger" data-del="{{ a.id }}">删除</button>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block head %}
+<style>
+.agg-main { max-width: 880px; padding-bottom: 60px; }
+
+/* 顶部信息条 */
+.hero-strip {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+  padding: 4px 4px 18px;
+}
+.hero-text h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.01em; }
+.hero-text p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted); max-width: 520px; }
+.hero-stats { display: flex; gap: 8px; flex: none; }
+.hs {
+  min-width: 64px; padding: 8px 12px; text-align: center;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+}
+.hs b { display: block; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hs i { font-style: normal; font-size: 11px; color: var(--muted); }
+.hs.ok b { color: #16a34a; }
+.hs.bad b { color: #dc2626; }
+
+/* 面板 */
+.panel {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px 18px; margin-bottom: 14px;
+}
+.panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.panel-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.panel-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.state { font-size: 12px; color: var(--muted); }
+
+/* 线路列表 */
+.link-list { list-style: none; margin: 0; padding: 0; }
+.link-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 74px 56px 84px max-content;
+  align-items: center; gap: 10px;
+  padding: 10px 6px; border-top: 1px solid var(--border);
+  transition: background .15s;
+}
+.link-row:first-child { border-top: 0; }
+.link-row:hover { background: rgba(22, 119, 255, .04); border-radius: 8px; }
+
+.lw-pick { display: grid; place-items: center; cursor: pointer; }
+.lw-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.lw-pick .cbx {
+  width: 16px; height: 16px; min-height: 0; border-radius: 5px;
+  border: 1.5px solid var(--border-2); background: var(--bg);
+  display: grid; place-items: center; transition: .15s;
+}
+.lw-pick input:checked + .cbx { background: var(--blue); border-color: var(--blue); }
+.lw-pick input:checked + .cbx::after {
+  content: ''; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translate(0.5px, -1px);
+}
+.lw-pick input:disabled + .cbx { background: var(--border); border-color: var(--border); opacity: .5; }
+.lw-pick input:disabled ~ * { cursor: not-allowed; }
+
+.lw-name { min-width: 0; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.lw-name .nm { font-size: 13.5px; font-weight: 500; color: var(--text); }
+.lw-name .tg {
+  font-size: 10.5px; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0 4px; line-height: 16px;
+}
+.lw-name .url {
+  flex-basis: 100%; font-family: var(--mono); font-size: 11px; color: var(--dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.pill {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  font-size: 11.5px; line-height: 18px; white-space: nowrap;
+}
+.pill.ok { color: #15803d; background: rgba(34, 197, 94, .12); }
+.pill.bad { color: #b91c1c; background: rgba(239, 68, 68, .1); }
+.pill.idle { color: var(--muted); background: var(--bg); border: 1px solid var(--border); }
+
+.lw-num { text-align: right; }
+.lw-num b { display: block; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lw-num i { font-style: normal; font-size: 10.5px; color: var(--dim); }
+.lw-test { justify-self: end; }
+.lw-act { justify-self: end; display: flex; gap: 6px; padding-left: 4px; }
+.lw-act .btn { padding: 3px 9px; }
+.mine-tg { color: var(--blue) !important; border-color: rgba(22,119,255,.35) !important; }
+.add-grid { display: grid; grid-template-columns: 1fr 220px; gap: 10px; align-items: start; }
+.add-side { display: flex; flex-direction: column; gap: 8px; }
+.add-side input {
+  height: 36px; padding: 0 11px; font-size: 13px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.add-grid textarea {
+  padding: 9px 11px; font-family: var(--mono); font-size: 12px; line-height: 1.6;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; resize: vertical;
+}
+.gen-grid { display: block; }
+
+/* 生成区 */
+.gen-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: start; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.field textarea, .field input {
+  padding: 9px 11px; font-size: 13px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; resize: vertical;
+}
+.field textarea { font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+.field input { height: 38px; }
+.gen-action { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 700px) {
+  .add-grid { grid-template-columns: 1fr; }
+  .lw-act { grid-column: 3 / 4; grid-row: 1 / 3; align-self: center; }
+}
+.hint { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* 已生成卡片 */
+.agg-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.agg-card {
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px; background: var(--bg);
+}
+.ac-top { display: flex; align-items: center; gap: 10px; }
+.ac-top b { font-size: 13.5px; }
+.ac-num { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+.ac-url {
+  font-family: var(--mono); font-size: 12px; color: var(--blue);
+  word-break: break-all; user-select: all; -webkit-user-select: all;
+}
+.ac-act { display: flex; gap: 8px; }
+
+@media (max-width: 700px) {
+  .hero-strip { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .link-row { grid-template-columns: 26px minmax(0, 1fr) 62px; row-gap: 6px; }
+  .lw-st { grid-column: 2 / 3; }
+  .lw-num { display: none; }
+  .lw-test { grid-column: 3 / 4; grid-row: 1 / 3; align-self: center; }
+  .gen-grid { grid-template-columns: 1fr; }
+  .field.span2 { grid-column: auto; }
+  .gen-action { padding-top: 0; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var stateEl = document.getElementById('aggState');
+  var rows = [].slice.call(document.querySelectorAll('#linkList .link-row'));
+  var stTotal = document.getElementById('stTotal');
+  var stOk = document.getElementById('stOk');
+  var stBad = document.getElementById('stBad');
+
+  function copyFallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; })
+        .catch(function () { return copyFallback(text); });
+    }
+    return Promise.resolve(copyFallback(text));
+  }
+
+  function refreshStats() {
+    var ok = 0, bad = 0;
+    rows.forEach(function (r) {
+      if (r.dataset.ok === '1') ok++;
+      else if (r.querySelector('.pill.bad')) bad++;
+    });
+    stTotal.textContent = rows.length;
+    stOk.textContent = ok;
+    stBad.textContent = bad;
+    var picked = rows.filter(function (r) {
+      var b = r.querySelector('.pickbox');
+      return b && b.checked && !b.disabled;
+    }).length;
+    document.getElementById('aggCount').textContent = '已选 ' + picked + ' 条';
+  }
+
+  function paint(row, ok, sites, ms) {
+    row.dataset.ok = ok ? '1' : '0';
+    var box = row.querySelector('.pickbox');
+    box.disabled = !ok;
+    box.checked = !!ok;
+    row.querySelector('.lw-st').innerHTML = ok
+      ? '<span class="pill ok">正常</span>'
+      : '<span class="pill bad">失效</span>';
+    row.querySelector('.sites').textContent = sites == null ? '—' : sites;
+    row.querySelector('.ms').textContent = ms == null ? '—' : (ms + ' ms');
+  }
+
+  function speedTest(keys) {
+    if (!keys.length) { FG.toast('先勾选要测的线路', true); return; }
+    stateEl.textContent = '测速中…';
+    FG.api('/api/tools/check_items', { method: 'POST', body: { items: keys } })
+      .then(function (d) {
+        if (!d.ok) { FG.toast(d.error || '测速失败', true); return; }
+        d.rows.forEach(function (r) {
+          var row = rows.find(function (x) { return x.dataset.key === r.key; });
+          if (row) paint(row, r.status === 'ok', r.sites, r.ms);
+        });
+        var good = d.rows.filter(function (r) { return r.status === 'ok'; }).length;
+        stateEl.textContent = good + '/' + d.rows.length + ' 可用';
+        refreshStats();
+      })
+      .catch(function (e) { FG.toast(e.message || '测速失败', true); });
+  }
+
+  document.getElementById('testAll').addEventListener('click', function () {
+    speedTest(rows.map(function (r) { return r.dataset.key; }));
+  });
+  document.getElementById('testPicked').addEventListener('click', function () {
+    speedTest(rows.filter(function (r) {
+      var b = r.querySelector('.pickbox');
+      return b && b.checked;
+    }).map(function (r) { return r.dataset.key; }));
+  });
+
+  document.getElementById('addBtn').addEventListener('click', function () {
+    var raw = document.getElementById('addUrls').value;
+    if (!raw.trim()) { FG.toast('先粘贴地址', true); return; }
+    var btn = this; btn.disabled = true;
+    FG.api('/tools/links/add', { method: 'POST', body: { urls: raw, name: document.getElementById('addName').value } })
+      .then(function (d) {
+        if (!d.ok) { FG.toast(d.error || '添加失败', true); btn.disabled = false; return; }
+        var msg = '添加 ' + d.added + ' 条';
+        if (d.skipped) msg += '，跳过重复 ' + d.skipped + ' 条';
+        if (d.invalid) msg += '，格式不对 ' + d.invalid + ' 条';
+        FG.toast(msg, !d.added && !d.skipped);
+        setTimeout(function () { location.reload(); }, 600);
+      }).catch(function (e) { FG.toast(e.message || '添加失败', true); btn.disabled = false; });
+  });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-test]');
+    if (t) { speedTest([t.dataset.test]); return; }
+    var dm = e.target.closest('[data-del-mine]');
+    if (dm) {
+      if (!confirm('删除这条自填接口？')) return;
+      FG.api('/tools/links/delete', { method: 'POST', body: { id: dm.dataset.delMine } })
+        .then(function () { location.reload(); });
+      return;
+    }
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      if (!confirm('删除这个聚合接口？')) return;
+      FG.api('/tools/aggregate/delete', { method: 'POST', body: { id: del.dataset.del } })
+        .then(function () { location.reload(); });
+      return;
+    }
+    var cp = e.target.closest('[data-copy]');
+    if (cp) {
+      copyText(cp.dataset.copy).then(function (ok) {
+        FG.toast(ok ? '已复制' : '复制失败，长按地址手动复制', !ok);
+      });
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.classList.contains('pickbox')) refreshStats();
+  });
+
+  document.getElementById('aggMake').addEventListener('click', function () {
+    var ids = [], uids = [];
+    rows.forEach(function (r) {
+      var b = r.querySelector('.pickbox');
+      if (!b || !b.checked || b.disabled) return;
+      var parts = r.dataset.key.split(':');
+      (parts[0] === 'n' ? ids : uids).push(parts[1]);
+    });
+    if (!ids.length && !uids.length) { FG.toast('至少选一条已测速的线路', true); return; }
+    var btn = this; btn.disabled = true; btn.textContent = '生成中…';
+    FG.api('/tools/aggregate', { method: 'POST', body: { ids: ids, uids: uids } })
+      .then(function (d) {
+        if (!d.ok) { FG.toast(d.error || '生成失败', true); btn.disabled = false; btn.textContent = '生成'; return; }
+        FG.toast('已生成');
+        location.reload();
+      }).catch(function (e) { FG.toast(e.message || '生成失败', true); btn.disabled = false; btn.textContent = '生成'; });
+  });
+
+  var logout = document.getElementById('logoutBtn');
+  if (logout) logout.addEventListener('click', function () {
+    fetch('/logout', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { location.href = (d && d.redirect) || '/'; });
+  });
+
+  refreshStats();
+})();
+</script>
+{% endblock %}

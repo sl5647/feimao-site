@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}管理后台 · {{ cfg.site_name }}{% endblock %}
+{% block bodyclass %}page-admin{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/admin.css?v={{ asset_version }}">{% endblock %}
+
+{% block content %}
+<div class="adm">
+  <aside class="side">
+    <div class="side-brand">
+      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+      <div class="brand-txt">
+        <span>{{ cfg.site_name }}</span>
+        <i>管理后台</i>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <button class="nav-item on" data-tab="overview"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span>概览</span></button>
+      <div class="side-group">内容</div>
+      <button class="nav-item" data-tab="site"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>站点设置</span></button>
+      <button class="nav-item" data-tab="nav"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>导航管理</span></button>
+      <button class="nav-item" data-tab="presets"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5L12 21l8-4.5"/></svg><span>预置线路</span></button>
+      <div class="side-group">用户</div>
+      <button class="nav-item" data-tab="users"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 20a6 6 0 0 0-3-5.2"/></svg><span>用户</span></button>
+      <button class="nav-item" data-tab="invites"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l3-3 3 3-3 3"/><circle cx="7.5" cy="16.5" r="3.5"/><path d="M10 14l4-4"/></svg><span>邀请码</span></button>
+      <div class="side-group">系统</div>
+      <button class="nav-item" data-tab="logs"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>解析日志</span></button>
+      <button class="nav-item" data-tab="security"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>账号安全</span></button>
+    </nav>
+
+    <div class="side-foot">
+      <a href="/" target="_blank">查看前台</a>
+      <form method="post" action="/admin/logout"><button type="submit">退出登录</button></form>
+    </div>
+  </aside>
+
+  <main class="adm-main">
+    <header class="adm-head">
+      <div class="adm-title">
+        <h1 id="pageTitle">概览</h1>
+        <p class="adm-sub" id="pageSub">站点运行概况与线路使用情况</p>
+      </div>
+      <div class="adm-user">
+        <span class="u-dot"></span>
+        <span class="u-name">{{ admin }}</span>
+        <form method="post" action="/admin/logout" class="m-only">
+          <button class="icon-btn" type="submit" title="退出登录" aria-label="退出登录">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17l5-5-5-5M20 12H9"/><path d="M12 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg>
+          </button>
+        </form>
+        <button class="icon-btn" id="themeBtn" title="切换主题">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="tab-panel on" id="tab-overview">
+      <div class="stat-cards">
+        <div class="stat-card">
+          <span class="sc-ico blue"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5L12 21l8-4.5"/></svg></span>
+          <div class="sc-body"><i>预置线路</i><b id="ovPresets">—</b></div>
+        </div>
+        <div class="stat-card">
+          <span class="sc-ico violet"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13z"/></svg></span>
+          <div class="sc-body"><i>解析次数</i><b id="ovParses">—</b></div>
+        </div>
+        <div class="stat-card">
+          <span class="sc-ico green"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span>
+          <div class="sc-body"><i>成功次数</i><b id="ovOk">—</b></div>
+        </div>
+        <div class="stat-card">
+          <span class="sc-ico amber"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
+          <div class="sc-body"><i>打包次数</i><b id="ovPackages">—</b></div>
+        </div>
+        <div class="stat-card">
+          <span class="sc-ico cyan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.5 16 2-6.5L20 11.5z"/></svg></span>
+          <div class="sc-body"><i>入口点击</i><b id="ovClicks">—</b></div>
+        </div>
+      </div>
+      <div class="card quick-actions">
+        <div class="card-head"><h2>快捷操作</h2></div>
+        <div class="qa-row">
+          <a class="qa" href="/" target="_blank" rel="noopener">查看前台</a>
+          <button class="qa" data-jump="nav">编辑导航</button>
+          <button class="qa" data-jump="invites">生成邀请码</button>
+          <button class="qa" data-jump="users">查看用户</button>
+          <button class="qa" data-jump="site">站点设置</button>
+          <button class="qa" id="qaRefresh">刷新数据</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>线路使用情况</h2><span class="muted">按解析次数排序</span></div>
+        <div class="table-wrap">
+          <table class="table" id="topTable">
+            <thead><tr><th>名称</th><th>地址</th><th class="num">次数</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-site">
+      <form class="card form" id="siteForm">
+        <div class="card-head"><h2>文字内容</h2></div>
+        <div class="grid-2">
+          <label>站点名称<input name="site_name" value="{{ cfg.site_name }}"></label>
+          <label>站点副标题<input name="site_sub" value="{{ cfg.site_sub }}"></label>
+        </div>
+        <label>页面标题<input name="hero_title" value="{{ cfg.hero_title }}"></label>
+        <label>页面说明<textarea name="hero_sub" rows="3">{{ cfg.hero_sub }}</textarea></label>
+        <label>首页轮播文案（每行一条，轮播显示）<textarea name="hero_lines" rows="6">{{ cfg.hero_lines }}</textarea></label>
+        <div class="grid-2">
+          <label>页脚文字<input name="footer_text" value="{{ cfg.footer_text }}"></label>
+          <label>公众号名称<input name="wechat_name" value="{{ cfg.wechat_name }}"></label>
+        </div>
+        <label>公告内容（留空则不显示）<input name="announce" value="{{ cfg.announce }}"></label>
+        <div class="grid-2">
+          <label>加密页小提示（留空不显示）<input name="enc_note" value="{{ cfg.enc_note }}"></label>
+          <label>加密页说明文字（留空不显示）<input name="enc_hint" value="{{ cfg.enc_hint }}"></label>
+        </div>
+        <label>图片载荷前缀（默认 feimaomm）<input name="image_tag" value="{{ cfg.image_tag }}"></label>
+        <label class="check">
+          <input type="checkbox" name="ua_split" {% if cfg.ua_split == '1' %}checked{% endif %}>
+          <span>TVBox / okhttp 访问时返回 JSON（普通浏览器仍显示网页）</span>
+        </label>
+        <label>注册方式
+          <select name="reg_mode">
+            <option value="invite_email" {% if cfg.reg_mode == 'invite_email' %}selected{% endif %}>邀请码 + 邮箱验证</option>
+            <option value="invite" {% if cfg.reg_mode == 'invite' %}selected{% endif %}>仅邀请码</option>
+            <option value="open" {% if cfg.reg_mode == 'open' %}selected{% endif %}>开放注册（不推荐）</option>
+          </select>
+        </label>
+        <label>SMTP 服务器<input name="smtp_host" value="{{ cfg.smtp_host }}" placeholder="smtp.qq.com"></label>
+        <label>SMTP 端口<input name="smtp_port" value="{{ cfg.smtp_port }}" placeholder="465"></label>
+        <label>SMTP 账号<input name="smtp_user" value="{{ cfg.smtp_user }}" placeholder="你的邮箱账号"></label>
+        <label>SMTP 授权码<input name="smtp_pass" type="password" value="{{ cfg.smtp_pass }}" placeholder="邮箱授权码，不是登录密码"></label>
+        <label>发件人<input name="smtp_from" value="{{ cfg.smtp_from }}" placeholder="留空则用 SMTP 账号"></label>
+        <label>SSL 加密
+          <select name="smtp_ssl">
+            <option value="1" {% if cfg.smtp_ssl == '1' %}selected{% endif %}>开启（465 端口用这个）</option>
+            <option value="0" {% if cfg.smtp_ssl != '1' %}selected{% endif %}>关闭（587 端口用 STARTTLS）</option>
+          </select>
+        </label>
+        <label>对外访问地址（生成聚合接口等完整链接用，例如 http://你的域名:8777）
+          <input name="public_base" value="{{ cfg.public_base }}" placeholder="{{ cfg.public_base or '' }}">
+        </label>
+        <label>返回的 JSON（填接口 URL 会自动解密转发；或直接粘贴 JSON；留空则返回本站入口列表）
+          <textarea name="ua_json" rows="4" spellcheck="false">{{ cfg.ua_json }}</textarea>
+        </label>
+        <label>解密页底部提示（留空不显示）<input name="dec_hint" value="{{ cfg.dec_hint }}"></label>
+        <div class="grid-2">
+          <label>颜值数值（0-100）<input name="stat_face" type="number" min="0" max="100" value="{{ cfg.stat_face }}"></label>
+          <label>财富数值（0-100）<input name="stat_wealth" type="number" min="0" max="100" value="{{ cfg.stat_wealth }}"></label>
+        </div>
+        <div class="grid-2">
+          <label>人品数值（0-100）<input name="stat_moral" type="number" min="0" max="100" value="{{ cfg.stat_moral }}"></label>
+          <label>身材数值（0-100）<input name="stat_body" type="number" min="0" max="100" value="{{ cfg.stat_body }}"></label>
+        </div>
+        <label class="check">
+          <input type="checkbox" name="show_footer" {% if cfg.show_footer == '1' %}checked{% endif %}>
+          <span>显示页脚版权条</span>
+        </label>
+
+        <div class="card-head sub"><h2>图片</h2></div>
+        <div class="grid-2">
+          <div class="upload-box">
+            <span>站点图标</span>
+            <img id="logoPreview" src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
+            <input type="file" id="logoFile" accept="image/*" hidden>
+            <button type="button" class="btn btn-sm" data-upload="logo">更换图标</button>
+          </div>
+          <div class="upload-box">
+            <span>公众号二维码</span>
+            <div class="thumb-wrap">
+              <img id="qrPreview" src="{{ cfg.wechat_qr }}" alt="" {% if not cfg.wechat_qr %}hidden{% endif %}>
+              <span class="thumb-empty" id="qrEmpty" {% if cfg.wechat_qr %}hidden{% endif %}>未上传</span>
+            </div>
+            <input type="file" id="qrFile" accept="image/*" hidden>
+            <button type="button" class="btn btn-sm" data-upload="qr">上传二维码</button>
+          </div>
+        </div>
+        <input type="hidden" name="logo" value="{{ cfg.logo }}">
+        <input type="hidden" name="wechat_qr" value="{{ cfg.wechat_qr }}">
+
+        <div class="card-head sub"><h2>解析设置</h2></div>
+        <div class="grid-2">
+          <label>客户端 UA<input name="client_ua" value="{{ cfg.client_ua }}" spellcheck="false"></label>
+          <label>请求超时（秒）<input name="timeout" type="number" min="5" max="120" value="{{ cfg.timeout }}"></label>
+          <label>加密密钥（1–64 字符）<input name="secret" value="{{ cfg.secret }}"></label>
+        </div>
+        <label class="check">
+          <input type="checkbox" name="allow_package" {% if cfg.allow_package == '1' %}checked{% endif %}>
+          <span>允许前台导出本地包</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="notice_enabled" {% if cfg.notice_enabled == '1' %}checked{% endif %}>
+          <span>显示公告</span>
+        </label>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">保存</button>
+          <span class="muted" id="siteSaved"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="tab-panel" id="tab-nav">
+      <div class="card">
+        <div class="card-head"><h2>首页分区</h2><span class="muted">导航首页的板块，颜色用于小方块</span></div>
+        <div class="table-wrap">
+          <table class="table" id="navCatTable">
+            <thead><tr><th>名称</th><th>说明</th><th>图标</th><th>颜色</th><th>点击方式</th><th class="num">排序</th><th></th></tr></thead>
+            <tbody>
+              {% for c in nav_cats %}
+              <tr data-id="{{ c.id }}">
+                <td><input class="cell-input" data-f="name" value="{{ c.name }}"></td>
+                <td><input class="cell-input" data-f="descr" value="{{ c.descr }}"></td>
+                <td><input class="cell-input tiny" data-f="icon" value="{{ c.icon }}" placeholder="🔗"></td>
+                <td><input class="cell-input tiny" data-f="color" value="{{ c.color }}"></td>
+                <td><select class="cell-input tiny" data-f="mode">
+                  <option value="link" {% if c.mode != 'copy' %}selected{% endif %}>跳转</option>
+                  <option value="copy" {% if c.mode == 'copy' %}selected{% endif %}>复制</option>
+                </select></td>
+                <td class="num"><input class="cell-input tiny" data-f="sort" value="{{ c.sort }}" type="number"></td>
+                <td class="num"><button class="btn btn-sm danger" data-del-cat="{{ c.id }}">删除</button></td>
+              </tr>
+              {% endfor %}
+              <tr data-id="">
+                <td><input class="cell-input" data-f="name" placeholder="新分区名称"></td>
+                <td><input class="cell-input" data-f="descr" placeholder="一句说明"></td>
+                <td><input class="cell-input tiny" data-f="icon" placeholder="🔗"></td>
+                <td><input class="cell-input tiny" data-f="color" value="#1677ff"></td>
+                <td><select class="cell-input tiny" data-f="mode"><option value="link">跳转</option><option value="copy">复制</option></select></td>
+                <td class="num"><input class="cell-input tiny" data-f="sort" value="99" type="number"></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" id="saveCats" type="button">保存分区</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>入口链接</h2><span class="muted">空行填上标题和地址，保存即新增</span></div>
+        <div class="table-wrap">
+          <table class="table" id="navLinkTable">
+          <thead><tr><th>分区</th><th class="num">排序</th><th>标题</th><th>描述</th><th>地址</th><th>标签</th><th>图标</th><th class="num">点击次数</th><th></th></tr></thead>
+            <tbody>
+              {% for c in nav_cats %}{% for l in c.links %}
+              <tr data-id="{{ l.id }}">
+                <td><select class="cell-input" data-f="cat_id">{% for cc in nav_cats %}<option value="{{ cc.id }}" {% if cc.id == c.id %}selected{% endif %}>{{ cc.name }}</option>{% endfor %}</select></td>
+                <td class="num"><input class="cell-input tiny" data-f="sort" type="number" value="{{ l.sort }}"></td>
+                <td><input class="cell-input" data-f="title" value="{{ l.title }}"></td>
+                <td><input class="cell-input" data-f="descr" value="{{ l.descr }}"></td>
+                <td><input class="cell-input mono" data-f="url" value="{{ l.url }}"></td>
+                <td><input class="cell-input tiny" data-f="tag" value="{{ l.tag }}"></td>
+                <td><input class="cell-input tiny" data-f="icon" value="{{ l.icon }}" placeholder="URL 或 emoji"></td>
+                <td class="num">{{ l.hits or 0 }}</td>
+                <td class="num"><button class="btn btn-sm danger" data-del-link="{{ l.id }}">删除</button></td>
+              </tr>
+              {% endfor %}{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="saveLinks" type="button">保存链接</button>
+          <button class="btn" id="addLink" type="button">新增一条</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-presets">
+      <div class="card">
+        <div class="card-head"><h2>预置线路</h2><span class="muted">显示在前台输入框下方</span></div>
+        <div class="table-wrap">
+          <table class="table" id="presetTable">
+            <thead><tr><th>名称</th><th>地址</th><th class="num">排序</th><th class="num">次数</th><th class="num">启用</th><th></th></tr></thead>
+            <tbody>
+              {% for p in presets %}
+              <tr data-id="{{ p.id }}">
+                <td><input class="cell-input" data-f="name" value="{{ p.name }}"></td>
+                <td><input class="cell-input mono" data-f="url" value="{{ p.display or p.url }}"></td>
+                <td class="num"><input class="cell-input tiny" data-f="sort" value="{{ p.sort }}" type="number"></td>
+                <td class="num">{{ p.hits }}</td>
+                <td class="num"><input type="checkbox" data-f="enabled" {% if p.enabled %}checked{% endif %}></td>
+                <td class="num"><button class="btn btn-sm danger" data-del="{{ p.id }}">删除</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <form class="card form" id="presetForm">
+        <div class="card-head"><h2>新增线路</h2></div>
+        <div class="grid-2">
+          <label>名称<input name="name" placeholder="例如：备用线路" required></label>
+          <label>地址<input name="url" placeholder="http://example.com" required spellcheck="false"></label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">添加</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="tab-panel" id="tab-logs">
+      <div class="card">
+        <div class="card-head">
+          <h2>解析日志</h2>
+          <button class="btn btn-sm" id="refreshLogs">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="logTable">
+            <thead><tr><th>时间</th><th>类型</th><th>目标</th><th>状态</th><th class="num">大小</th><th class="num">耗时</th></tr></thead>
+            <tbody>
+              {% for l in logs %}
+              <tr>
+                <td class="mono dim">{{ l.ts }}</td>
+                <td>{{ l.kind }}</td>
+                <td class="mono ellip" title="{{ l.target }}{% if l.note %} · {{ l.note }}{% endif %}">{{ l.target }}</td>
+                <td><span class="badge {{ 'ok' if l.status == 'ok' else 'err' }}">{{ l.status }}</span></td>
+                <td class="num mono">{{ l.bytes }}</td>
+                <td class="num mono">{{ l.ms }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-invites">
+      <div class="card">
+        <div class="card-head"><h2>邀请码</h2>
+          <span class="muted">共 <b id="invTotal">0</b> 个 · 已用 <b id="invUsed">0</b> · 剩余 <b id="invFree">0</b></span>
+        </div>
+        <div class="inv-bar">
+          <input id="invCount" type="number" min="1" max="50" value="1" title="生成数量">
+          <input id="invNote" type="text" maxlength="40" placeholder="备注（可选，例如：给老王的）">
+          <button class="btn btn-primary btn-sm" id="invMake">生成</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="invTable">
+            <thead><tr><th>邀请码</th><th>备注</th><th>状态</th><th>使用者</th><th>创建时间</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted">一个邀请码只能注册一个账号，用过后标记为已使用。</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-users">
+      <div class="card">
+        <div class="card-head"><h2>注册用户</h2><span class="muted">共 <b id="userCount">0</b> 人</span></div>
+        <div class="table-wrap">
+          <table class="table" id="userTable">
+            <thead><tr><th class="num">ID</th><th>用户名</th><th>注册时间</th><th>最近登录</th><th class="num">聚合数</th><th>状态</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted">禁用后该用户无法登录，已生成的聚合地址仍然可用。</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-security">
+      <form class="card form" id="pwForm">
+        <div class="card-head"><h2>修改密码</h2></div>
+        <div class="grid-2">
+          <label>原密码<input type="password" name="old" autocomplete="current-password" required></label>
+          <label>新密码（至少 8 位）<input type="password" name="new" autocomplete="new-password" required minlength="8"></label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">更新密码</button>
+          <span class="muted">至少 8 位；修改后会自动退出，需要重新登录</span>
+        </div>
+      </form>
+      <div class="card">
+        <div class="card-head"><h2>部署说明</h2></div>
+        <ul class="notes">
+          <li>默认账号 <code>admin</code> / <code>fuguang2026</code>，部署到公网前请先改掉。</li>
+          <li>数据库是 <code>data/app.db</code>，备份这个文件就能迁移全部数据。</li>
+          <li>会话密钥在 <code>data/secret.key</code>，删除后所有登录状态失效。</li>
+          <li>对外访问时设置环境变量 <code>HOST=0.0.0.0</code>，并建议放在 Nginx 后面用 HTTPS。</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin.js?v={{ asset_version }}"></script>
+{% endblock %}
