@@ -219,7 +219,8 @@
   /* ============ 背景音乐 ============ */
   var bgmBtn = document.getElementById('bgmBtn');
   if (bgmBtn) {
-    var audio = new Audio('/bgm');
+    var bgmUrl = bgmBtn.getAttribute('data-bgm-src') || '/bgm';
+    var audio = new Audio(bgmUrl);
     audio.loop = true;
     audio.volume = 0.3;
     audio.preload = 'auto';

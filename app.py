@@ -36,7 +36,11 @@ app = Flask(__name__)
 
 @app.context_processor
 def _inject_current_year():
-    return {"current_year": datetime.datetime.now().year}
+    try:
+        bgm_ver = str(int((ROOT / "static" / "media" / "bgm.mp3").stat().st_mtime))
+    except OSError:
+        bgm_ver = "1"
+    return {"current_year": datetime.datetime.now().year, "bgm_ver": bgm_ver}
 app.secret_key = SECRET_FILE.read_text(encoding="utf-8").strip()
 app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
                   MAX_CONTENT_LENGTH=4 * 1024 * 1024)
@@ -751,7 +755,12 @@ def icon(name: str):
 
 @app.get("/bgm")
 def bgm():
-    """背景音乐：按 bgm1.b64、bgm2.b64… 顺序拼接后解码输出。"""
+    """背景音乐：优先发送静态 MP3（支持 Range），旧的 b64 作为回退。"""
+    static_audio = ROOT / "static" / "media" / "bgm.mp3"
+    if static_audio.exists():
+        resp = send_file(static_audio, mimetype="audio/mpeg", conditional=True, max_age=0)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
     parts = sorted(ROOT.glob("bgm[0-9]*.b64"), key=lambda p: int("".join(c for c in p.stem if c.isdigit()) or 0))
     if not parts:
         abort(404)
