@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block bodyclass %}page-tool{% endblock %}
 {% block title %}接口解密 · {{ cfg.site_name }}{% endblock %}
+{% block head %}
+<meta name="theme-color" content="#f6f3eb">
+<link rel="stylesheet" href="/static/css/tool.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block content %}
 <header class="hdr">
@@ -120,7 +124,7 @@
     <span>{{ cfg.footer_text }}</span>
     <span class="ftr-right">
       {% if cfg.wechat_name %}<span class="ftr-wx">{{ cfg.wechat_name }}</span>{% endif %}
-      <span>© 2026 {{ cfg.site_name }}</span>
+      <span>© {{ current_year }} {{ cfg.site_name }}</span>
     </span>
   </div>
 </footer>

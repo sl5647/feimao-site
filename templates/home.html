@@ -1,32 +1,40 @@
 {% extends "base.html" %}
 {% block bodyclass %}page-home{% endblock %}
 
+{% block head %}
+<meta name="theme-color" content="#f4f1e7">
+<link rel="preload" as="image" href="/static/media/hyouka-deep2-poster.jpg">
+<link rel="stylesheet" href="/static/css/home.css?v={{ asset_version }}">
+{% endblock %}
+
 {% block content %}
-<div class="bgwrap" aria-hidden="true">
-  <div class="bg-slide s1"></div>
-  <div class="bg-slide s2"></div>
-  <div class="bg-slide s3"></div>
-  <div class="bg-veil"></div>
-</div>
+{% set ns = namespace(hits=0) %}
+{% for c in cats %}{% for l in c.links %}{% set ns.hits = ns.hits + (l.hits|int) %}{% endfor %}{% endfor %}
+
 <div class="progress" id="progress"></div>
 
-<header class="hdr hdr-home" id="hdrHome">
-  <div class="hdr-in">
-    <a class="logo" href="/">
-      <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="">
-      <span>{{ cfg.site_name }}</span>
+<header class="site-header" id="hdrHome">
+  <div class="site-header-inner">
+    <a class="brand" href="/" aria-label="{{ cfg.site_name }}首页">
+      <span class="brand-avatar"><img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt=""></span>
+      <span class="brand-name"><b>{{ cfg.site_name }}</b><i>FEIMAO ARCHIVE</i></span>
     </a>
-    <div class="hdr-actions">
-      <button class="act-btn" id="bgmBtn" type="button" title="背景音乐" aria-label="背景音乐">
+    <nav class="main-nav" aria-label="主导航">
+      <a class="nav-link is-active" href="#hero" data-nav="hero">首页</a>
+      <a class="nav-link" href="#hot" data-nav="hot">热门</a>
+      <a class="nav-link" href="#catalog" data-nav="catalog">分类</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn act-btn muted" id="bgmBtn" type="button" title="背景音乐" aria-label="背景音乐">
         <svg class="i-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
         <svg class="i-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
       </button>
       {% if uname %}
-      <a class="act-btn" href="/tools" title="工具台" aria-label="工具台">
+      <a class="icon-btn" href="/tools" title="工具台" aria-label="工具台">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h6M14 7h6M4 17h6M14 17h6"/><circle cx="12" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><path d="M12 9v6"/></svg>
       </a>
       {% endif %}
-      <a class="act-btn" href="/admin" title="管理后台" aria-label="管理后台">
+      <a class="icon-btn" href="/admin" title="管理后台" aria-label="管理后台">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </a>
     </div>
@@ -35,63 +43,131 @@
 
 <section class="hero" id="hero">
   <div class="hero-bg" aria-hidden="true">
-    <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
-    <div class="grid-mask"></div>
-    <div class="hero-glow" id="heroGlow"></div>
-    <div class="noise"></div>
+    <div class="hero-poster"></div>
+    <video class="hero-video" id="heroVideo" muted loop playsinline preload="metadata" poster="/static/media/hyouka-deep2-poster.jpg" tabindex="-1" aria-hidden="true">
+      <source src="/static/media/hyouka-deep2.mp4" type="video/mp4">
+    </video>
+    <div class="hero-wash"></div>
+    <span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span><span class="petal p4"></span><span class="petal p5"></span>
   </div>
 
-  <div class="hero-in">
-    <div class="hero-card">
-      <div class="hero-poster">
-        <img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="{{ cfg.site_name }}">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="hero-eyebrow"><span class="eyebrow-dot"></span>FEIMAO ARCHIVE <span class="eyebrow-sep">/</span> 导航资料室 <span class="eyebrow-sep">·</span> EST. {{ current_year }}</p>
+      <h1 class="hero-title">{{ cfg.site_name }}<em>接口</em></h1>
+      <p class="hero-en">INTERFACES, TOOLS &amp; SMALL JOYS</p>
+      <p class="hero-lead">精选可用接口、软件与工具，一处直达。<br>干净、稳定、保持更新。</p>
+
+      <div class="hero-search" id="search" role="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+        <input id="q" type="text" placeholder="搜索接口、软件、工具…" autocomplete="off" spellcheck="false" aria-label="搜索接口、软件、工具">
+        <kbd>/</kbd>
       </div>
-      <div class="hero-info">
-        <h1 class="hero-name shine">{{ cfg.site_name }}</h1>
-        <ul class="hero-attrs">
-          {% for a in hero_attrs %}
-          <li class="attr" style="--v: {{ a.value }}; --c: {{ a.color }}">
-            <div class="attr-top">
-              <span class="attr-k">{{ a.name }}</span>
-              <span class="attr-num">
-                <span class="attr-v">{{ a.value }}</span>
-                <span class="attr-tier">{{ a.tier }}</span>
-              </span>
-            </div>
-            <i class="attr-bar"><b></b></i>
-          </li>
+
+      <div class="hero-actions">
+        <a class="btn-primary" href="#catalog">浏览全部入口
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v13M6 12l6 6 6-6"/></svg>
+        </a>
+        <a class="btn-quiet" href="#hot">今日热门
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <div class="hero-stats" aria-label="站点统计">
+        <div class="stat"><b>{{ '%02d'|format(total_cats) }}</b><span>分区</span></div>
+        <div class="stat"><b>{{ '%02d'|format(total_links) }}</b><span>入口</span></div>
+        <div class="stat"><b>{{ "{:,}".format(ns.hits) }}</b><span>访问</span></div>
+      </div>
+
+      <div class="hero-note">
+        <p class="rot-kicker">今日一句 <span>NOTE</span></p>
+        <div class="hero-rot" id="heroRot" aria-live="polite">
+          {% for line in hero_lines %}
+          <p class="rot-line{% if loop.first %} on{% endif %}">{{ line }}</p>
+          {% else %}
+          <p class="rot-line on">保持好奇，慢慢来。</p>
           {% endfor %}
-        </ul>
+        </div>
       </div>
     </div>
-    <div class="hero-rot" id="heroRot">
-      {% for line in hero_lines %}
-      <p class="rot-line{% if loop.first %} on{% endif %}">{{ line }}</p>
-      {% endfor %}
-    </div>
 
-    <div class="search" id="search">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
-      <input id="q" type="text" placeholder="搜索接口、软件、工具…" autocomplete="off" spellcheck="false">
-      <kbd>/</kbd>
-    </div>
+    <aside class="hero-profile" aria-label="站长资料">
+      <div class="profile-card">
+        <div class="profile-top">
+          <span>FEIMAO LIBRARY</span>
+          <span class="profile-open"><i></i>OPEN</span>
+        </div>
+        <div class="profile-main">
+          <div class="profile-avatar"><img src="{{ cfg.logo or '/static/img/avatar.jpg' }}" alt="{{ cfg.site_name }}"></div>
+          <div class="profile-meta">
+            <p class="profile-role">资料室管理员</p>
+            <h2>{{ cfg.site_name }}</h2>
+            <p class="profile-tag">站长 · 観察者</p>
+          </div>
+        </div>
+        <div class="profile-attrs">
+          {% for a in hero_attrs %}
+          <div class="attr" style="--v: {{ a.value }}; --c: {{ a.color }}" title="悬停或点按查看档位" tabindex="0">
+            <div class="attr-head">
+              <span class="attr-name">{{ a.name }}</span>
+              <span class="attr-value">{{ a.value }}<span class="attr-tier">{{ a.tier }}</span></span>
+            </div>
+            <div class="attr-track"><i></i></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="profile-foot"><span>FEIMAO ARCHIVE · 导航资料室</span><span>No. 001</span></div>
+      </div>
+    </aside>
+  </div>
 
-    <div class="hot" id="hot">
-      <div class="hot-head">
-        <span class="hot-flame">
+  <div class="hero-foot">
+    <a class="hero-scroll" href="#catalog"><span>SCROLL</span><i></i></a>
+    <p class="hero-credit">FEIMAO ARCHIVE <span>·</span> {{ current_year }}</p>
+  </div>
+</section>
+
+<main class="catalog" id="catalog">
+  <div class="catalog-wrap">
+    <nav class="cat-nav-wrap" aria-label="分类导航">
+      <div class="cat-nav" id="catNav">
+        <a class="cat-pill is-active" href="#hot" data-target="hot">
+          <span class="pill-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 3.2-1.6 4.3-2.9 6C7.6 11 7 12.6 7 14a5 5 0 0 0 10 0c0-2.4-1.4-4-2.4-5.2-.9-1-1.4-1.9-1.6-3-.1-.6-.6-1.1-1-2.8z"/></svg></span>
+          <span>热门推荐</span><b>{{ hot_links[:4]|length }}</b>
+        </a>
+        {% for cat in cats %}
+        <a class="cat-pill" href="#cat-{{ cat.id }}" data-target="cat-{{ cat.id }}">
+          <span class="pill-ico">
+            {% if cat.icon and cat.icon[:4] == 'http' %}<img src="{{ cat.icon }}" alt="" loading="lazy" onerror="this.remove()">
+            {% elif cat.ico %}{{ icon(cat.ico) }}
+            {% else %}{{ cat.name[:1] }}{% endif %}
+          </span>
+          <span>{{ cat.name }}</span><b>{{ cat.links|length }}</b>
+        </a>
+        {% endfor %}
+      </div>
+    </nav>
+
+    <section class="trending" id="hot">
+      <div class="trending-head">
+        <span class="trend-label">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c.6 3.2-1.6 4.3-2.9 6C7.6 11 7 12.6 7 14a5 5 0 0 0 10 0c0-2.4-1.4-4-2.4-5.2-.9-1-1.4-1.9-1.6-3-.1-.6-.6-1.1-1-2.8z"/></svg>
-          <b>热门推荐</b>
+          今日热门
         </span>
-        <span class="hot-count">{{ total_links }} 个入口</span>
+        <span class="trend-count">TOP 4</span>
       </div>
       <div class="hot-rail">
-        {% for l in hot_links %}
+        {% for l in hot_links[:4] %}
         <button class="hot-card" type="button" data-id="{{ l.id }}"
                 data-mode="{{ l.mode }}" data-url="{{ l.url }}"
-                data-text="{{ l.title }} {{ l.descr }} {{ l.tag }}">
-          <span class="hot-ico" style="--c: {{ l.color }}">
-            {% if l.icon and l.icon[:4] == 'http' %}<img src="{{ l.icon }}" alt="" loading="lazy">
-            {% elif l.ico %}{{ icon(l.ico) }}{% else %}{{ l.title[:1] }}{% endif %}
+                data-text="{{ l.title }} {{ l.descr }} {{ l.tag }}"
+                style="--c: {{ l.color }}">
+          <span class="hot-rank">{{ "%02d"|format(loop.index) }}</span>
+          <span class="hot-ico">
+            {% if l.icon and l.icon[:4] == 'http' %}<span class="ico-fb">{{ l.title[:1] }}</span><img src="{% if '/static/' in l.icon and ('肥猫' in l.icon or 'xn--' in l.icon) %}/static/img/avatar.jpg{% else %}{{ l.icon }}{% endif %}" alt="" loading="lazy" onerror="this.remove()">
+            {% elif l.icon %}<span class="ico-emoji">{{ l.icon }}</span>
+            {% elif l.ico %}{{ icon(l.ico) }}
+            {% else %}<span class="ico-fb">{{ l.title[:1] }}</span>{% endif %}
           </span>
           <span class="hot-tt">
             <b>{{ l.title }}</b>
@@ -101,76 +177,81 @@
         </button>
         {% endfor %}
       </div>
-    </div>
-  </div>
+    </section>
 
-  <div class="hero-fade"></div>
-</section>
-
-<aside class="rail" id="rail" aria-label="分区导航">
-  {% for cat in cats %}
-  <a class="rail-item" href="#cat-{{ cat.id }}" data-target="cat-{{ cat.id }}"
-     style="--c: {{ cat.color }}" title="{{ cat.name }}">
-    {% if cat.icon and cat.icon[:4] == 'http' %}<img src="{{ cat.icon }}" alt="" loading="lazy">
-    {% elif cat.ico %}{{ icon(cat.ico) }}{% else %}{{ cat.name[:1] }}{% endif %}
-    <span class="rail-tip">{{ cat.name }}</span>
-  </a>
-  {% endfor %}
-</aside>
-
-<main class="wrap wrap-home">
-  {% for cat in cats %}
-  <section class="cat" id="cat-{{ cat.id }}" style="--c: {{ cat.color }}" data-name="{{ cat.name }}">
-    <div class="cat-head">
-      <h2><span class="cat-dot"></span>{{ cat.name }}</h2>
-      <span class="cat-count">{{ cat.links|length }} 项</span>
-      <span class="cat-line"></span>
-      {% if cat.mode == 'copy' %}<span class="cat-mode">点击复制</span>{% endif %}
-    </div>
-    {% if cat.descr %}<p class="cat-desc">{{ cat.descr }}</p>{% endif %}
-
-    <div class="cards">
-      {% for link in cat.links %}
-      {% if cat.mode == 'copy' %}
-      <button class="card card-copy" type="button" data-copy="{{ link.url }}" data-id="{{ link.id }}"
-              style="--i: {{ loop.index0 }}" data-text="{{ link.title }} {{ link.descr }} {{ link.tag }} {{ link.url }}">
-      {% else %}
-      <a class="card" href="{{ link.url }}" target="_blank" rel="noopener" data-id="{{ link.id }}"
-         style="--i: {{ loop.index0 }}" data-text="{{ link.title }} {{ link.descr }} {{ link.tag }} {{ link.url }}">
-      {% endif %}
-        <span class="card-glow" aria-hidden="true"></span>
-        <div class="card-top">
-          <span class="ico" style="--c: {{ cat.color }}">
-            {% if link.icon and link.icon[:4] == 'http' %}<img src="{{ link.icon }}" alt="" loading="lazy">
-            {% elif link.icon %}{{ link.icon }}{% else %}{{ link.title[:1] }}{% endif %}
+    {% for cat in cats %}
+    <section class="cat" id="cat-{{ cat.id }}" data-name="{{ cat.name }}" style="--c: {{ cat.color }}">
+      <div class="cat-head">
+        <div class="cat-title">
+          <span class="cat-badge">
+            {% if cat.icon and cat.icon[:4] == 'http' %}<span class="cat-fb">{{ cat.name[:1] }}</span><img src="{{ cat.icon }}" alt="" loading="lazy" onerror="this.remove()">
+            {% elif cat.ico %}{{ icon(cat.ico) }}
+            {% else %}{{ cat.name[:1] }}{% endif %}
           </span>
-          <span class="card-tt">
-            {% set hl = health.get(link.id) %}
-            <i class="card-health {{ 'ok' if hl and hl.status == 'ok' else ('bad' if hl and hl.status == 'fail' else '') }}"
-               title="{{ ('正常 · ' ~ hl.sites ~ ' 站点') if hl and hl.status == 'ok' else ('失效' if hl and hl.status == 'fail' else '未检测') }}"></i>
-            <h3>{{ link.title }}</h3>
-            {% if link.tag %}<span class="tag">{{ link.tag }}</span>{% endif %}
-          </span>
-          {% if cat.mode != 'copy' %}
-          <svg class="go" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          {% endif %}
+          <div class="cat-tt">
+            <h2>{{ cat.name }}<span class="cat-count">{{ cat.links|length }}</span></h2>
+            {% if cat.descr %}<p class="cat-desc">{{ cat.descr }}</p>{% endif %}
+          </div>
         </div>
-        <p class="card-desc">{{ link.descr }}</p>
+        <div class="cat-meta">
+          {% if cat.mode == 'copy' %}<span class="cat-mode">点击复制</span>{% endif %}
+          <span class="cat-code">SECTION {{ "%02d"|format(loop.index) }}</span>
+        </div>
+      </div>
+
+      <div class="cards">
+        {% for link in cat.links %}
         {% if cat.mode == 'copy' %}
-        <div class="card-foot">
-          <span class="hint">点击卡片复制地址</span>
-          <span class="done">已复制</span>
-        </div>
+        <button class="card card-copy" type="button" data-copy="{{ link.url }}" data-id="{{ link.id }}"
+                style="--i: {{ loop.index0 }}; --c: {{ cat.color }}" data-text="{{ link.title }} {{ link.descr }} {{ link.tag }} {{ link.url }}">
+        {% else %}
+        <a class="card" href="{{ link.url }}" target="_blank" rel="noopener" data-id="{{ link.id }}"
+           style="--i: {{ loop.index0 }}; --c: {{ cat.color }}" data-text="{{ link.title }} {{ link.descr }} {{ link.tag }} {{ link.url }}">
         {% endif %}
-      {% if cat.mode == 'copy' %}</button>{% else %}</a>{% endif %}
-      {% endfor %}
-    </div>
-  </section>
-  {% else %}
-  <div class="empty">还没有内容，去后台「导航管理」里添加。</div>
-  {% endfor %}
+          <span class="card-top">
+            <span class="ico">
+              {% if link.icon and link.icon[:4] == 'http' %}<span class="ico-fb">{{ link.title[:1] }}</span><img src="{% if '/static/' in link.icon and ('肥猫' in link.icon or 'xn--' in link.icon) %}/static/img/avatar.jpg{% else %}{{ link.icon }}{% endif %}" alt="" loading="lazy" onerror="this.remove()">
+              {% elif link.icon %}<span class="ico-emoji">{{ link.icon }}</span>
+              {% else %}<span class="ico-fb">{{ link.title[:1] }}</span>{% endif %}
+            </span>
+            <span class="card-tt">
+              <span class="card-name">
+                <span class="card-title">{{ link.title }}</span>
+                {% if link.tag %}<span class="tag">{{ link.tag }}</span>{% endif %}
+              </span>
+              <span class="card-desc">{{ link.descr }}</span>
+            </span>
+            <span class="card-go" aria-hidden="true">
+              {% if cat.mode == 'copy' %}
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+              {% else %}
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 17L17 7M9 7h8v8"/></svg>
+              {% endif %}
+            </span>
+          </span>
+          <span class="card-foot">
+            {% set hl = health.get(link.id) %}
+            <span class="card-status">
+              <i class="card-health {{ 'ok' if hl and hl.status == 'ok' else ('bad' if hl and hl.status == 'fail' else '') }}"
+                 title="{{ ('正常 · ' ~ hl.sites ~ ' 站点') if hl and hl.status == 'ok' else ('失效' if hl and hl.status == 'fail' else '未检测') }}"></i>
+              {% if hl and hl.status == 'ok' %}运行正常{% elif hl and hl.status == 'fail' %}连接异常{% else %}等待检测{% endif %}
+            </span>
+            {% if cat.mode == 'copy' %}
+            <span class="hint">点击复制地址</span><span class="done">已复制</span>
+            {% else %}
+            <span class="hint">打开链接</span>
+            {% endif %}
+          </span>
+        {% if cat.mode == 'copy' %}</button>{% else %}</a>{% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% else %}
+    <div class="empty">还没有内容，去后台「导航管理」里添加。</div>
+    {% endfor %}
 
-  <p class="empty-tip" id="emptyTip" hidden>没有匹配的结果</p>
+    <p class="empty-tip" id="emptyTip" hidden>没有匹配的结果，换个关键词试试。</p>
+  </div>
 </main>
 
 <button class="top-btn" id="topBtn" type="button" aria-label="回到顶部">
@@ -183,15 +264,11 @@
     <span>{{ cfg.footer_text }}</span>
     <span class="ftr-right">
       {% if cfg.wechat_name %}<span class="ftr-wx">{{ cfg.wechat_name }}</span>{% endif %}
-      <span>© 2026 {{ cfg.site_name }}</span>
+      <span>© {{ current_year }} {{ cfg.site_name }}</span>
     </span>
   </div>
 </footer>
 {% endif %}
-{% endblock %}
-
-{% block head %}
-<link rel="stylesheet" href="/static/css/home.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block scripts %}

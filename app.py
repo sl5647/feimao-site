@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import datetime
 import hashlib
 import io
 import json
@@ -31,6 +32,11 @@ if not SECRET_FILE.exists():
     SECRET_FILE.write_text(secrets.token_hex(32), encoding="utf-8")
 
 app = Flask(__name__)
+
+
+@app.context_processor
+def _inject_current_year():
+    return {"current_year": datetime.datetime.now().year}
 app.secret_key = SECRET_FILE.read_text(encoding="utf-8").strip()
 app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
                   MAX_CONTENT_LENGTH=4 * 1024 * 1024)

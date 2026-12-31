@@ -1,0 +1,177 @@
+/* 肥猫 · 管理后台登录（浅色纸感） */
+
+html:has(.page-login) { background: #f6f3eb; }
+
+body.page-login {
+  margin: 0;
+  min-height: 100vh;
+  padding: 36px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background: #f6f3eb url("/static/media/hyouka-deep2-poster.jpg") center 36% / cover fixed no-repeat;
+  color: #1c2a24;
+  font-family: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body.page-login::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(251, 248, 242, .96) 0%, rgba(251, 248, 242, .91) 30%, rgba(251, 248, 242, .72) 48%, rgba(251, 248, 242, .30) 68%, rgba(251, 248, 242, .06) 100%),
+    linear-gradient(180deg, rgba(246, 243, 235, .36), rgba(246, 243, 235, .70));
+}
+body.page-login::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(63, 125, 99, .18) .6px, transparent .8px);
+  background-size: 18px 18px;
+  opacity: .28;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 10%, transparent 80%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 10%, transparent 80%);
+}
+
+body.page-login .login-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 430px;
+}
+body.page-login .login-card {
+  padding: 34px 32px 26px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, .92);
+  background: rgba(255, 253, 248, .88);
+  box-shadow: 0 30px 80px rgba(40, 58, 46, .18), inset 0 1px 0 rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
+  backdrop-filter: blur(22px) saturate(1.1);
+}
+
+body.page-login .login-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+body.page-login .login-head img {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 8px 20px rgba(39, 63, 48, .18);
+}
+body.page-login .login-head-txt { min-width: 0; }
+body.page-login .login-kicker {
+  margin: 0 0 4px;
+  font: 9.5px/1.4 var(--mono);
+  letter-spacing: .14em;
+  color: #3f7d63;
+}
+body.page-login .login-head h1 {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  font-weight: 700;
+  color: #1c2a24;
+}
+
+body.page-login .login-err {
+  margin-bottom: 16px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(190, 60, 50, .22);
+  background: rgba(190, 60, 50, .07);
+  color: #9e3429;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+body.page-login .login-form label {
+  display: block;
+  margin-bottom: 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  color: #52665b;
+}
+body.page-login .login-form input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid #d9d4c6;
+  background: rgba(255, 253, 248, .82);
+  color: #1e2b25;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+body.page-login .login-form input:focus {
+  border-color: #3f7d63;
+  background: #fffdf8;
+  box-shadow: 0 0 0 4px rgba(63, 125, 99, .12);
+}
+body.page-login .login-form input::placeholder { color: #98a29b; }
+body.page-login .login-form .btn-primary {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #4e8f73, #2f6551);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  box-shadow: 0 12px 26px rgba(46, 94, 73, .24);
+  transition: transform .2s, box-shadow .2s;
+}
+body.page-login .login-form .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 30px rgba(46, 94, 73, .30);
+}
+
+body.page-login .login-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(213, 207, 192, .7);
+  font-size: 12.5px;
+}
+body.page-login .login-foot a {
+  color: #3f7d63;
+  font-weight: 600;
+  text-decoration: none;
+}
+body.page-login .login-foot a:hover { color: #1f4f3a; }
+body.page-login .login-foot-note { color: #8b968f; font-size: 11px; letter-spacing: .04em; }
+
+@media (max-width: 480px) {
+  body.page-login { padding: 20px 16px; }
+  body.page-login .login-card { padding: 26px 20px 20px; border-radius: 24px; }
+  body.page-login .login-head img { width: 46px; height: 46px; border-radius: 14px; }
+  body.page-login .login-head h1 { font-size: 24px; }
+  body.page-login .login-form input { height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.page-login .login-form .btn-primary { transition: none; }
+}
